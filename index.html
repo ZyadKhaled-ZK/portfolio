@@ -4,6 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>زياد خالد | CYBERDEVELOPER_</title>
+    <meta name="description" content="معرض أعمال زياد خالد — مطوّر .NET Backend وFull-Stack: مشاريع ASP.NET Core وBlazor وPython مع روابط الكود والعروض الحية.">
+    <meta name="author" content="Zyad Khaled">
+    <meta name="theme-color" content="#0a0e14">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="زياد خالد | CYBERDEVELOPER_">
+    <meta property="og:description" content="معرض أعمال زياد خالد — مشاريع .NET وBlazor وPython مع عروض حية.">
+    <meta property="og:url" content="https://zyadkhaled-zk.github.io/portfolio/">
+    <meta name="twitter:card" content="summary">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a0e14'/%3E%3Cpath d='M8 9l6 7-6 7M17 23h7' fill='none' stroke='%2300f0ff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@300;400;500;700;900&family=JetBrains+Mono:wght@300;400;500;700&family=Orbitron:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -12,7 +21,8 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/devicon@2.16.0/devicon.min.css">
 </head>
 <body>
-    <canvas id="cyberCanvas"></canvas>
+    <a class="skip-link" href="#main-content">تخطَّ إلى المحتوى</a>
+    <canvas id="cyberCanvas" aria-hidden="true"></canvas>
     <div class="scanlines"></div>
     <div class="noise-overlay"></div>
 
@@ -36,13 +46,14 @@
                 <span class="status-dot"></span>
                 <span id="navTime">00:00:00</span>
             </div>
-            <div class="menu-toggle" id="menuToggle">
+            <button type="button" class="menu-toggle" id="menuToggle" aria-label="فتح قائمة التنقل" aria-expanded="false" aria-controls="navMenu">
                 <span></span><span></span><span></span>
-            </div>
+            </button>
         </div>
     </nav>
 
-    <section class="hero" id="hero">
+    <main id="main-content">
+    <section class="hero" id="hero" tabindex="-1">
         <div class="hero-grid-overlay"></div>
         <div class="hero-content">
             <div class="hero-text">
@@ -67,16 +78,16 @@
                 </p>
                 <div class="hero-stats-row">
                     <div class="hero-stat">
-                        <span class="hero-stat-num" data-count="9">0</span>
+                        <span class="hero-stat-num" id="statProjects" data-count="9">0</span>
                         <span class="hero-stat-label"> المشاريع</span>
                     </div>
                     <div class="hero-stat">
-                        <span class="hero-stat-num" data-count="5">0</span>
+                        <span class="hero-stat-num" id="statCerts" data-count="4">0</span>
                         <span class="hero-stat-label"> الشهادات</span>
                     </div>
                     <div class="hero-stat">
-                        <span class="hero-stat-num" data-count="359">0</span>
-                        <span class="hero-stat-label"> المتابعين</span>
+                        <span class="hero-stat-num" id="statFollowers" data-count="359">0</span>
+                        <span class="hero-stat-label"> متابعي LinkedIn</span>
                     </div>
                 </div>
                 <div class="hero-cta">
@@ -201,7 +212,7 @@
                             <div class="weather-info">
                                 <span class="weather-temp" id="weatherTemp">--°C</span>
                                 <span class="weather-desc" id="weatherDesc">جاري التحميل...</span>
-                                <span class="weather-location" id="weatherLoc">Egypt</span>
+                                <span class="weather-location" id="weatherLoc">بنها، مصر</span>
                             </div>
                         </div>
                     </div>
@@ -231,7 +242,7 @@
             <h2 class="section-title glitch-text" data-text="// المهارات">// المهارات</h2>
             <p class="section-subtitle">// أدوات ولغات أعمل بها</p>
             <div class="section-divider"><span class="divider-line"></span><span class="divider-icon">&#9632;</span><span class="divider-line"></span></div>
-            <div class="skills-grid">
+            <div class="skills-grid" id="skillsContainer">
                 <div class="skill-card reveal" data-delay="0.1">
                     <div class="skill-icon-wrap"><span class="skill-icon-text">C#</span></div>
                     <h3>C# / .NET 8</h3>
@@ -297,12 +308,12 @@
             <h2 class="section-title glitch-text" data-text="// المشاريع">// المشاريع</h2>
             <p class="section-subtitle">// أعمالي وتجاربي البرمجية</p>
             <div class="section-divider"><span class="divider-line"></span><span class="divider-icon">&#9632;</span><span class="divider-line"></span></div>
-            <div class="projects-filter">
-                <button class="filter-btn active" data-filter="all">[ALL]</button>
-                <button class="filter-btn" data-filter="backend">[BACKEND]</button>
-                <button class="filter-btn" data-filter="frontend">[FRONTEND]</button>
-                <button class="filter-btn" data-filter="game">[GAME]</button>
-                <button class="filter-btn" data-filter="tool">[TOOL]</button>
+            <div class="projects-filter" role="group" aria-label="تصفية المشاريع">
+                <button type="button" class="filter-btn active" data-filter="all" aria-pressed="true">[ALL]</button>
+                <button type="button" class="filter-btn" data-filter="backend" aria-pressed="false">[BACKEND]</button>
+                <button type="button" class="filter-btn" data-filter="frontend" aria-pressed="false">[FRONTEND]</button>
+                <button type="button" class="filter-btn" data-filter="game" aria-pressed="false">[GAME]</button>
+                <button type="button" class="filter-btn" data-filter="tool" aria-pressed="false">[TOOL]</button>
             </div>
             <div class="projects-grid" id="projectsGrid">
                 <div class="project-card featured reveal" data-category="backend" data-delay="0.1">
@@ -333,22 +344,25 @@
                     </div>
                 </div>
 
-                <div class="project-card reveal" data-category="tool" data-delay="0.15">
+                <div class="project-card reveal" data-category="frontend" data-delay="0.15">
                     <div class="project-header">
                         <div class="project-status-bar">
-                            <span class="project-lang-dot" style="background:#6e40c9"></span>
-                            <span class="project-lang">C#</span>
+                            <span class="project-lang-dot" style="background:#178600"></span>
+                            <span class="project-lang">C# / Blazor WASM</span>
                         </div>
-                        <h3>steam-lancache-prefill</h3>
-                        <p class="project-desc">CLI tool to automatically prime a Lancache with Steam games</p>
+                        <h3>SchedulerWasm</h3>
+                        <p class="project-desc">تطبيق PWA عربي RTL لإدارة دروس المدرّس: طلاب، جدول أسبوعي، تقويم، وكشف تعارضات — يعمل دون إنترنت</p>
                         <div class="project-tech-tags">
-                            <span class="ptag">C#</span>
-                            <span class="ptag">CLI</span>
-                            <span class="ptag">Steam</span>
+                            <span class="ptag">Blazor WASM</span>
+                            <span class="ptag">.NET 9</span>
+                            <span class="ptag">PWA</span>
+                            <span class="ptag">RTL</span>
+                            <span class="ptag">localStorage</span>
                         </div>
                     </div>
                     <div class="project-actions">
-                        <a href="https://github.com/ZyadKhaled-ZK/steam-lancache-prefill" target="_blank" class="project-btn">Code &#8594;</a>
+                        <a href="https://github.com/ZyadKhaled-ZK/SchedulerWasm" target="_blank" class="project-btn">Code &#8594;</a>
+                        <a href="https://zyadkhaled-zk.github.io/SchedulerWasm/" target="_blank" class="project-btn primary">Live Demo &#8594;</a>
                     </div>
                 </div>
 
@@ -359,17 +373,38 @@
                             <span class="project-lang">JavaScript</span>
                         </div>
                         <h3>3D Transform Library</h3>
-                        <p class="project-desc">مكتبة لإنشاء تحويلات ثلاثية الأبعاد تفاعلية باستخدام CSS و JavaScript</p>
+                        <p class="project-desc">مكتبة رياضيات ثلاثية الأبعاد بدون اعتماديات (Vector3 · Matrix4 · Transform) مع مختبر Canvas تفاعلي و43 اختباراً</p>
                         <div class="project-tech-tags">
-                            <span class="ptag">HTML</span>
-                            <span class="ptag">CSS</span>
                             <span class="ptag">JavaScript</span>
-                            <span class="ptag">3D</span>
+                            <span class="ptag">ES Modules</span>
+                            <span class="ptag">Canvas 2D</span>
+                            <span class="ptag">3D Math</span>
                         </div>
                     </div>
                     <div class="project-actions">
                         <a href="https://github.com/ZyadKhaled-ZK/3d-transform-library" target="_blank" class="project-btn">Code &#8594;</a>
-                        <a href="projects/3d-transform-lib/examples/demo.html" class="project-btn primary">Demo &#8594;</a>
+                        <a href="https://zyadkhaled-zk.github.io/3d-transform-library/examples/demo.html" target="_blank" class="project-btn primary">Demo &#8594;</a>
+                    </div>
+                </div>
+
+                <div class="project-card reveal" data-category="backend" data-delay="0.22">
+                    <div class="project-header">
+                        <div class="project-status-bar">
+                            <span class="project-lang-dot" style="background:#3572A5"></span>
+                            <span class="project-lang">Python / Flask</span>
+                        </div>
+                        <h3>3amaa — نتيجة الثانوية العامة</h3>
+                        <p class="project-desc">بوابة عربية RTL للبحث عن نتيجة الثانوية العامة بالجلوس والتنسيق: 919,396 سجل في Parquet، اختبارات CI، وتصفح سريع دون قاعدة بيانات</p>
+                        <div class="project-tech-tags">
+                            <span class="ptag">Flask</span>
+                            <span class="ptag">Pandas</span>
+                            <span class="ptag">Parquet</span>
+                            <span class="ptag">RTL</span>
+                            <span class="ptag">Python</span>
+                        </div>
+                    </div>
+                    <div class="project-actions">
+                        <a href="https://github.com/ZyadKhaled-ZK/3amaa" target="_blank" class="project-btn">Code &#8594;</a>
                     </div>
                 </div>
 
@@ -415,23 +450,15 @@
                     </div>
                 </div>
 
-                <div class="project-card reveal" data-category="backend" data-delay="0.35">
-                    <div class="project-header">
-                        <div class="project-status-bar">
-                            <span class="project-lang-dot" style="background:#178600"></span>
-                            <span class="project-lang">C#</span>
-                        </div>
-                        <h3>GSS-test</h3>
-                        <p class="project-desc">اختبارات Game Store System</p>
-                        <div class="project-tech-tags">
-                            <span class="ptag">C#</span>
-                            <span class="ptag">Testing</span>
-                        </div>
-                    </div>
-                    <div class="project-actions">
-                        <a href="https://github.com/ZyadKhaled-ZK/GSS-test" target="_blank" class="project-btn">Code &#8594;</a>
-                    </div>
-                </div>
+            </div>
+            <div class="lab-strip reveal" data-delay="0.1">
+                <span class="lab-title">// تجارب ويب سريعة:</span>
+                <a href="projects/calculator.html" target="_blank" rel="noopener">آلة حاسبة</a>
+                <a href="projects/color-picker.html" target="_blank" rel="noopener">منتقي ألوان</a>
+                <a href="projects/countdown.html" target="_blank" rel="noopener">عدّاد تنازلي</a>
+                <a href="projects/quote-generator.html" target="_blank" rel="noopener">مولّد اقتباسات</a>
+                <a href="projects/todo-app.html" target="_blank" rel="noopener">قائمة مهام</a>
+                <a href="projects/weather-simple.html" target="_blank" rel="noopener">طقس مبسّط</a>
             </div>
         </div>
     </section>
@@ -494,15 +521,15 @@
                         <input type="text" name="_honey" style="display:none">
                         <div class="form-group">
                             <label for="name"><i class="fas fa-user"></i> &gt; الاسم:</label>
-                            <input type="text" id="name" name="name" placeholder="اكتب اسمك هنا" required>
+                            <input type="text" id="name" name="name" placeholder="اكتب اسمك هنا" autocomplete="name" required>
                         </div>
                         <div class="form-group">
                             <label for="email"><i class="fas fa-envelope"></i> &gt; البريد الإلكتروني:</label>
-                            <input type="email" id="email" name="email" placeholder="example@email.com" required>
+                            <input type="email" id="email" name="email" placeholder="example@email.com" autocomplete="email" required>
                         </div>
                         <div class="form-group">
                             <label for="subject"><i class="fas fa-tag"></i> &gt; الموضوع:</label>
-                            <input type="text" id="subject" name="subject" placeholder="موضوع الرسالة" required>
+                            <input type="text" id="subject" name="subject" placeholder="موضوع الرسالة" autocomplete="off" required>
                         </div>
                         <div class="form-group">
                             <label for="message"><i class="fas fa-comment-dots"></i> &gt; الرسالة:</label>
@@ -511,12 +538,13 @@
                         <button type="submit" class="btn btn-primary btn-full">
                             <i class="fas fa-paper-plane"></i> إرسال الرسالة
                         </button>
-                        <div class="form-status" id="formStatus"></div>
+                        <div class="form-status" id="formStatus" role="status" aria-live="polite"></div>
                     </form>
                 </div>
             </div>
         </div>
     </section>
+    </main>
 
     <footer class="footer">
         <div class="footer-content">
@@ -537,6 +565,8 @@
         (function(){
             const canvas = document.getElementById('cyberCanvas');
             if (!canvas) return;
+            const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (reduceMotion) { canvas.style.display = 'none'; return; }
             const ctx = canvas.getContext('2d');
             let W, H;
             function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
@@ -544,7 +574,7 @@
             window.addEventListener('resize', resize);
 
             const particles = [];
-            const COLORS = ['#00f0ff','#ff00ff','#f0f000','#ff3366','#00ff88'];
+            const COLORS = ['#00f0ff','#ffb020','#7ee787','#ff3366','#e6c84f'];
             for (let i = 0; i < 80; i++) {
                 particles.push({
                     x: Math.random() * W, y: Math.random() * H,

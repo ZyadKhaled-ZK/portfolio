@@ -3,17 +3,35 @@
 
     const GITHUB_USERNAME = 'ZyadKhaled-ZK';
     const GITHUB_API = 'https://api.github.com';
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Repos that are shown in the curated fallback cards or are not worth a portfolio card:
+    // the profile repo itself, the site you are looking at, forks, archives and scaffolds.
+    const HIDDEN_REPOS = new Set([
+        'ZyadKhaled-ZK', 'portfolio', 'steam-lancache-prefill', 'GSS-test',
+        'gamestore-hci-private-archive', 'Testingbruhhhhhh', 'GameStoreSystem-',
+        'potato-widget-platform'
+    ]);
 
     const API = {
         github: {
             profile: `${GITHUB_API}/users/${GITHUB_USERNAME}`,
-            repos: `${GITHUB_API}/users/${GITHUB_USERNAME}/repos?sort=updated&per_page=30`,
-            events: `${GITHUB_API}/users/${GITHUB_USERNAME}/events/public?per_page=10`
+            repos: `${GITHUB_API}/users/${GITHUB_USERNAME}/repos?sort=updated&per_page=100`
         },
         linkedin: `https://raw.githubusercontent.com/${GITHUB_USERNAME}/portfolio/main/data/linkedin.json`,
-        weather: `https://api.openweathermap.org/data/2.5/weather?q=Banha,EG&units=metric&lang=ar&appid=${'f143f4b202924581ba8163254251812'}`,
-        quotes: 'https://api.quotable.io/random?tags=technology,future'
+        // Open-Meteo needs no API key; coordinates for Banha, Egypt.
+        weather: 'https://api.open-meteo.com/v1/forecast?latitude=30.4648&longitude=31.1848&current=temperature_2m,weather_code,wind_speed_10m&timezone=Africa%2FCairo'
     };
+
+    function escapeHtml(value) {
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function isSafeUrl(url) {
+        return typeof url === 'string' && /^https?:\/\//i.test(url);
+    }
 
     const state = {
         githubData: null,
@@ -36,6 +54,7 @@
         initMenuToggle();
         initScrollReveal();
         initStatsCounter();
+        initSkillBars();
         initProjectFilters();
         initContactForm();
         initClock();
@@ -47,6 +66,10 @@
     function initTypingEffect() {
         const el = document.getElementById('typingRole');
         if (!el) return;
+        if (prefersReducedMotion) {
+            el.textContent = state.roles[0];
+            return;
+        }
         let roleIndex = 0;
         let charIndex = 0;
         let isDeleting = false;
@@ -98,23 +121,42 @@
         const menu = document.getElementById('navMenu');
         if (!toggle || !menu) return;
 
+        function setMenu(open) {
+            toggle.classList.toggle('active', open);
+            menu.classList.toggle('active', open);
+            toggle.setAttribute('aria-expanded', String(open));
+            toggle.setAttribute('aria-label', open ? 'إغلاق قائمة التنقل' : 'فتح قائمة التنقل');
+        }
+
         toggle.addEventListener('click', () => {
-            toggle.classList.toggle('active');
-            menu.classList.toggle('active');
+            setMenu(!menu.classList.contains('active'));
+        });
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && menu.classList.contains('active')) {
+                setMenu(false);
+                toggle.focus();
+            }
         });
 
         document.querySelectorAll('.nav-link').forEach(link => {
             link.addEventListener('click', e => {
                 e.preventDefault();
-                toggle.classList.remove('active');
-                menu.classList.remove('active');
+                setMenu(false);
                 const target = document.querySelector(link.getAttribute('href'));
-                if (target) window.scrollTo({ top: target.offsetTop - 67, behavior: 'smooth' });
+                if (target) {
+                    const top = target.getBoundingClientRect().top + window.scrollY - 67;
+                    window.scrollTo({ top, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+                }
             });
         });
     }
 
     function initScrollReveal() {
+        if (prefersReducedMotion) {
+            document.querySelectorAll('.reveal').forEach(el => el.classList.add('visible'));
+            return;
+        }
         const observer = new IntersectionObserver(entries => {
             entries.forEach(entry => {
                 if (entry.isIntersecting) {
@@ -127,37 +169,60 @@
         document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
     }
 
+    function animateStat(el, target) {
+        if (!el || !Number.isFinite(target) || target < 0) return;
+        el.dataset.count = String(target);
+        if (el._statTimer) clearInterval(el._statTimer);
+        if (prefersReducedMotion) {
+            el.textContent = target.toLocaleString();
+            return;
+        }
+        let current = 0;
+        const steps = Math.max(1, Math.min(60, target));
+        const inc = target / steps;
+        el._statTimer = setInterval(() => {
+            current += inc;
+            if (current >= target) {
+                el.textContent = target.toLocaleString();
+                clearInterval(el._statTimer);
+            } else {
+                el.textContent = Math.floor(current).toLocaleString();
+            }
+        }, 25);
+    }
+
+    function setHeroStat(id, value) {
+        const el = document.getElementById(id);
+        if (el) animateStat(el, value);
+    }
+
     function initStatsCounter() {
         const observer = new IntersectionObserver(entries => {
             entries.forEach(entry => {
                 if (entry.isIntersecting) {
-                    const el = entry.target;
-                    const target = parseInt(el.dataset.count);
-                    let current = 0;
-                    const inc = target / 60;
-                    const timer = setInterval(() => {
-                        current += inc;
-                        if (current >= target) {
-                            el.textContent = target.toLocaleString();
-                            clearInterval(timer);
-                        } else {
-                            el.textContent = Math.floor(current).toLocaleString();
-                        }
-                    }, 25);
-                    observer.unobserve(el);
+                    animateStat(entry.target, parseInt(entry.target.dataset.count, 10));
+                    observer.unobserve(entry.target);
                 }
             });
-        }, { threshold: 0.5 });
+        }, { threshold: 0.3 });
         document.querySelectorAll('.hero-stat-num[data-count]').forEach(s => observer.observe(s));
     }
 
     function initProjectFilters() {
         document.querySelectorAll('.filter-btn').forEach(btn => {
             btn.addEventListener('click', () => {
-                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.filter-btn').forEach(b => {
+                    b.classList.remove('active');
+                    b.setAttribute('aria-pressed', 'false');
+                });
                 btn.classList.add('active');
+                btn.setAttribute('aria-pressed', 'true');
                 const filter = btn.dataset.filter;
-                document.querySelectorAll('.project-card').forEach(card => {
+                const grid = document.getElementById('projectsGrid');
+                const cards = Array.from(document.querySelectorAll('.project-card'));
+                const matching = cards.filter(card => filter === 'all' || card.dataset.category === filter);
+
+                cards.forEach(card => {
                     const show = filter === 'all' || card.dataset.category === filter;
                     if (show) {
                         card.style.display = '';
@@ -168,6 +233,21 @@
                         setTimeout(() => card.style.display = 'none', 300);
                     }
                 });
+
+                if (grid) {
+                    let empty = grid.querySelector('.projects-empty');
+                    if (matching.length === 0) {
+                        if (!empty) {
+                            empty = document.createElement('p');
+                            empty.className = 'projects-empty';
+                            grid.appendChild(empty);
+                        }
+                        empty.textContent = 'لا توجد مشاريع في هذا التصنيف حالياً — جرّب [ALL].';
+                        empty.style.display = '';
+                    } else if (empty) {
+                        empty.style.display = 'none';
+                    }
+                }
             });
         });
     }
@@ -208,7 +288,12 @@
             btn.innerHTML = originalText;
             btn.disabled = false;
 
-            setTimeout(() => { status.innerHTML = ''; status.className = 'form-status'; }, 5000);
+            setTimeout(() => {
+                if (status.classList.contains('error')) {
+                    status.innerHTML = '';
+                    status.className = 'form-status';
+                }
+            }, 8000);
         });
     }
 
@@ -246,16 +331,17 @@
     }
 
     function updateLinkedinUI(data) {
-        const li = data.linkedin;
+        const li = data && data.linkedin;
+        if (!li) return;
 
-        renderTimeline(li.experience);
-        renderCertifications(li.certifications);
-        renderSkills(li.skills);
-
-        const heroStats = document.querySelectorAll('.hero-stat-num');
-        if (heroStats.length >= 2) {
-            heroStats[0].dataset.count = '9';
-            heroStats[1].dataset.count = String(li.certifications.length);
+        if (Array.isArray(li.experience)) renderTimeline(li.experience);
+        if (Array.isArray(li.certifications)) {
+            renderCertifications(li.certifications);
+            setHeroStat('statCerts', li.certifications.length);
+        }
+        if (Array.isArray(li.skills)) renderSkills(li.skills);
+        if (li.profile && Number.isFinite(li.profile.followers)) {
+            setHeroStat('statFollowers', li.profile.followers);
         }
     }
 
@@ -278,8 +364,8 @@
         });
 
         sorted.forEach((exp, i) => {
-            const startStr = formatDate(exp.startDate);
-            const endStr = exp.current ? 'الحالي' : formatDate(exp.endDate);
+            const startStr = formatDate(exp.startDate) || '';
+            const endStr = exp.current ? 'الحالي' : (formatDate(exp.endDate) || '');
             const item = document.createElement('div');
             item.className = 'timeline-item reveal';
             item.dataset.delay = String(0.05 + i * 0.05);
@@ -287,14 +373,14 @@
                 <div class="timeline-dot"></div>
                 <div class="timeline-card">
                     <div class="timeline-header">
-                        <span class="timeline-date">${startStr} - ${endStr}</span>
+                        <span class="timeline-date">${escapeHtml(startStr)} - ${escapeHtml(endStr)}</span>
                         ${exp.current ? '<span class="timeline-badge current">CURRENT</span>' : ''}
                     </div>
-                    <h3>${exp.title}</h3>
-                    <h4>${exp.company}</h4>
-                    <p>${exp.description}</p>
+                    <h3 dir="auto">${escapeHtml(exp.title)}</h3>
+                    <h4 dir="auto">${escapeHtml(exp.company)}</h4>
+                    <p dir="auto">${escapeHtml(exp.description)}</p>
                     <div class="timeline-tags">
-                        ${(exp.skills || []).map(s => `<span class="tag">${s}</span>`).join('')}
+                        ${(exp.skills || []).map(s => `<span class="tag">${escapeHtml(s)}</span>`).join('')}
                     </div>
                 </div>
             `;
@@ -315,10 +401,10 @@
             card.dataset.delay = String(0.1 + i * 0.05);
             card.innerHTML = `
                 <div class="cert-icon">&#127942;</div>
-                <h4>${cert.title}</h4>
-                <p>${cert.issuer}</p>
-                <span class="cert-date">${formatDate(cert.date)}</span>
-                ${cert.verifyUrl ? `<a href="${cert.verifyUrl}" target="_blank" class="cert-link">Verify &#8594;</a>` : ''}
+                <h4 dir="auto">${escapeHtml(cert.title)}</h4>
+                <p dir="auto">${escapeHtml(cert.issuer)}</p>
+                <span class="cert-date">${escapeHtml(formatDate(cert.date) || '')}</span>
+                ${isSafeUrl(cert.verifyUrl) ? `<a href="${escapeHtml(cert.verifyUrl)}" target="_blank" rel="noopener" class="cert-link">Verify &#8594;</a>` : ''}
             `;
             container.appendChild(card);
         });
@@ -344,15 +430,16 @@
 
         skills.forEach((skill, i) => {
             const iconClass = devicons[skill.name] || 'fas fa-code';
+            const level = Math.max(0, Math.min(100, parseInt(skill.level, 10) || 0));
             const card = document.createElement('div');
             card.className = 'skill-card reveal';
             card.dataset.delay = String(0.1 + i * 0.05);
             card.innerHTML = `
                 <div class="skill-icon-wrap"><i class="${iconClass} skill-devicon"></i></div>
-                <h3>${skill.name}</h3>
-                <p>${getSkillDesc(skill.name)}</p>
-                <div class="skill-bar-wrap"><div class="skill-bar" data-level="${skill.level}"><div class="skill-bar-glow"></div></div></div>
-                <span class="skill-level-text">${skill.level}%</span>
+                <h3>${escapeHtml(skill.name)}</h3>
+                <p>${escapeHtml(getSkillDesc(skill.name))}</p>
+                <div class="skill-bar-wrap" role="progressbar" aria-label="${escapeHtml(skill.name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${level}"><div class="skill-bar" data-level="${level}"><div class="skill-bar-glow"></div></div></div>
+                <span class="skill-level-text">${level}%</span>
             `;
             container.appendChild(card);
         });
@@ -375,6 +462,10 @@
     }
 
     function initSkillBars() {
+        if (prefersReducedMotion) {
+            document.querySelectorAll('.skill-bar').forEach(bar => { bar.style.width = bar.dataset.level + '%'; });
+            return;
+        }
         const observer = new IntersectionObserver(entries => {
             entries.forEach(entry => {
                 if (entry.isIntersecting) {
@@ -417,6 +508,8 @@
 
         if (bioEl && data.bio) bioEl.textContent = data.bio;
         if (reposEl) reposEl.textContent = data.public_repos || 9;
+        const avatarEl = document.querySelector('.github-avatar');
+        if (avatarEl && isSafeUrl(data.avatar_url)) avatarEl.src = data.avatar_url;
         if (followersEl) followersEl.textContent = data.followers || 1;
         if (followingEl) followingEl.textContent = data.following || 0;
     }
@@ -424,96 +517,139 @@
     function updateReposUI(repos) {
         const grid = document.getElementById('projectsGrid');
         if (!grid) return;
+
+        const visible = (Array.isArray(repos) ? repos : [])
+            .filter(repo => repo && !repo.fork && !HIDDEN_REPOS.has(repo.name) && repo.name !== GITHUB_USERNAME);
+
+        // If the API returns nothing useful, keep the curated fallback cards already in the page.
+        if (!visible.length) return;
+
+        const langColors = {
+            'C#': '#178600', 'JavaScript': '#f1e05a', 'HTML': '#e34c26',
+            'Python': '#3572A5', 'C++': '#f34b7d', 'CSS': '#2f74c0',
+            'TypeScript': '#2b7489'
+        };
+
         grid.innerHTML = '';
-
-        repos.forEach((repo, i) => {
-            if (repo.fork && !repo.description) return;
-
-            const langColors = {
-                'C#': '#178600', 'JavaScript': '#f1e05a', 'HTML': '#e34c26',
-                'Python': '#3572A5', 'C++': '#f34b7d', 'CSS': '#563d7c',
-                'TypeScript': '#2b7489'
-            };
+        visible.forEach((repo, i) => {
             const langColor = langColors[repo.language] || '#8b8b8b';
-
+            const topics = Array.isArray(repo.topics) ? repo.topics : [];
+            const stars = Number(repo.stargazers_count) || 0;
+            const forks = Number(repo.forks_count) || 0;
+            const home = isSafeUrl(repo.homepage) ? repo.homepage : '';
             const card = document.createElement('div');
             card.className = 'project-card reveal';
             card.dataset.category = getCategory(repo);
-            card.dataset.delay = String(0.05 + i * 0.03);
+            card.dataset.delay = String(0.05 + Math.min(i, 14) * 0.03);
             card.innerHTML = `
                 <div class="project-header">
                     <div class="project-status-bar">
-                        ${repo.language ? `<span class="project-lang-dot" style="background:${langColor}"></span><span class="project-lang">${repo.language}</span>` : ''}
-                        <span class="project-stars">&#9733; ${repo.stargazers_count}</span>
-                        <span class="project-forks">&#9741; ${repo.forks_count}</span>
+                        ${repo.language ? `<span class="project-lang-dot" style="background:${langColor}"></span><span class="project-lang">${escapeHtml(repo.language)}</span>` : ''}
+                        <span class="project-stars">&#9733; ${stars}</span>
+                        <span class="project-forks">&#9741; ${forks}</span>
                     </div>
-                    <h3>${repo.name}</h3>
-                    <p class="project-desc">${repo.description || 'No description available'}</p>
-                    ${repo.topics && repo.topics.length > 0 ? `
+                    <h3 dir="auto">${escapeHtml(repo.name)}</h3>
+                    <p class="project-desc" dir="auto">${escapeHtml(repo.description || 'بدون وصف')}</p>
+                    ${topics.length > 0 ? `
                         <div class="project-tech-tags">
-                            ${repo.topics.slice(0, 6).map(t => `<span class="ptag">${t}</span>`).join('')}
+                            ${topics.slice(0, 6).map(t => `<span class="ptag">${escapeHtml(t)}</span>`).join('')}
                         </div>
                     ` : ''}
                 </div>
                 <div class="project-actions">
-                    <a href="${repo.html_url}" target="_blank" class="project-btn">Code &#8594;</a>
-                    ${repo.homepage ? `<a href="${repo.homepage}" target="_blank" class="project-btn primary">Live Demo &#8594;</a>` : ''}
+                    <a href="${escapeHtml(repo.html_url)}" target="_blank" rel="noopener" class="project-btn">Code &#8594;</a>
+                    ${home ? `<a href="${escapeHtml(home)}" target="_blank" rel="noopener" class="project-btn primary">Live Demo &#8594;</a>` : ''}
                 </div>
             `;
             grid.appendChild(card);
         });
 
+        setHeroStat('statProjects', visible.length);
         setTimeout(() => initScrollReveal(), 100);
     }
 
     function getCategory(repo) {
-        const topics = (repo.topics || []).map(t => t.toLowerCase());
-        const name = (repo.name || '').toLowerCase();
-        const desc = (repo.description || '').toLowerCase();
-        const all = [...topics, name, desc].join(' ');
+        const topics = Array.isArray(repo.topics) ? repo.topics : [];
+        const parts = [String(repo.name || ''), String(repo.description || ''), String(repo.language || ''), ...topics.map(String)];
+        const tokens = new Set(parts.join(' ').toLowerCase().split(/[^a-z0-9#+.]+/).filter(Boolean));
+        const has = (...words) => words.some(w => tokens.has(w));
 
-        if (all.includes('game') || all.includes('pixel') || all.includes('rpg')) return 'game';
-        if (all.includes('backend') || all.includes('api') || all.includes('server') || all.includes('store') || all.includes('ecommerce')) return 'backend';
-        if (all.includes('frontend') || all.includes('ui') || all.includes('css') || all.includes('3d') || all.includes('transform')) return 'frontend';
+        if (has('cli', 'tool', 'scraper', 'bot', 'automation', 'watch', 'watcher', 'utility', 'fuzzer', 'analyzer', 'impact')) return 'tool';
+        if (has('hci', 'heuristic', 'usability', 'design', 'frontend')) return 'frontend';
+        // A game store is a store (backend) first; only real games land in the GAME tab.
+        if (has('store', 'ecommerce', 'shop')) return 'backend';
+        if (has('pixel', 'rpg', 'game', 'gaming', 'unity')) return 'game';
+        if (has('blazor', 'wasm', 'webassembly', '3d', 'transform', 'canvas', 'html', 'css', 'ui', 'portfolio')) return 'frontend';
+        if (has('api', 'backend', 'server', 'flask', 'asp.net', 'dotnet', '.net', 'database', 'rest', 'sql', 'portal', 'auth')) return 'backend';
         return 'tool';
     }
 
-    // ===== WEATHER =====
+    // ===== WEATHER (Open-Meteo, no API key) =====
+    const WEATHER_CODES = {
+        clear: { icon: '☀', text: 'صافٍ' },
+        partly: { icon: '⛅', text: 'غائم جزئياً' },
+        cloudy: { icon: '☁', text: 'غائم' },
+        fog: { icon: '🌫', text: 'ضباب' },
+        drizzle: { icon: '🌦', text: 'رذاذ' },
+        rain: { icon: '🌧', text: 'مطر' },
+        snow: { icon: '❄', text: 'ثلج' },
+        storm: { icon: '⛈', text: 'عواصف رعدية' }
+    };
+
+    function describeWeather(code) {
+        if (code === 0) return WEATHER_CODES.clear;
+        if (code === 1 || code === 2) return WEATHER_CODES.partly;
+        if (code === 3) return WEATHER_CODES.cloudy;
+        if (code === 45 || code === 48) return WEATHER_CODES.fog;
+        if (code >= 51 && code <= 57) return WEATHER_CODES.drizzle;
+        if (code >= 61 && code <= 67) return WEATHER_CODES.rain;
+        if (code >= 71 && code <= 77) return WEATHER_CODES.snow;
+        if (code >= 80 && code <= 82) return WEATHER_CODES.rain;
+        if (code === 85 || code === 86) return WEATHER_CODES.snow;
+        if (code >= 95) return WEATHER_CODES.storm;
+        return WEATHER_CODES.cloudy;
+    }
+
+    function setWeatherUnavailable() {
+        const tempEl = document.getElementById('weatherTemp');
+        const descEl = document.getElementById('weatherDesc');
+        const locEl = document.getElementById('weatherLoc');
+        if (tempEl) tempEl.textContent = '--°C';
+        if (descEl) descEl.textContent = 'الطقس غير متاح الآن';
+        if (locEl) locEl.textContent = 'بنها، مصر';
+    }
+
     async function initWeather() {
         try {
             const res = await fetch(API.weather);
-            if (res.ok) {
-                state.weatherData = await res.json();
-                updateWeatherUI(state.weatherData);
-            }
+            if (!res.ok) throw new Error('weather ' + res.status);
+            state.weatherData = await res.json();
+            updateWeatherUI(state.weatherData);
         } catch (err) {
-            const tempEl = document.getElementById('weatherTemp');
-            const descEl = document.getElementById('weatherDesc');
-            if (tempEl) tempEl.textContent = '32°C';
-            if (descEl) descEl.textContent = 'Banha, Egypt';
+            setWeatherUnavailable();
         }
     }
 
     function updateWeatherUI(data) {
+        const current = data && data.current;
+        if (!current || !Number.isFinite(current.temperature_2m)) {
+            setWeatherUnavailable();
+            return;
+        }
         const tempEl = document.getElementById('weatherTemp');
         const descEl = document.getElementById('weatherDesc');
         const iconEl = document.getElementById('weatherIcon');
         const locEl = document.getElementById('weatherLoc');
+        const condition = describeWeather(Number(current.weather_code));
 
-        if (tempEl) tempEl.textContent = `${Math.round(data.main.temp)}°C`;
-        if (descEl) descEl.textContent = data.weather[0]?.description || 'Sunny';
-        if (locEl) locEl.textContent = data.name || 'Banha, Egypt';
-
-        if (iconEl) {
-            const code = data.weather[0]?.id || 800;
-            if (code >= 200 && code < 300) iconEl.textContent = '⛈';
-            else if (code >= 300 && code < 400) iconEl.textContent = '🌧';
-            else if (code >= 500 && code < 600) iconEl.textContent = '🌧';
-            else if (code >= 600 && code < 700) iconEl.textContent = '❄';
-            else if (code >= 700 && code < 800) iconEl.textContent = '🌫';
-            else if (code === 800) iconEl.textContent = '☀';
-            else if (code > 800) iconEl.textContent = '☁';
+        if (tempEl) tempEl.textContent = `${Math.round(current.temperature_2m)}°C`;
+        if (descEl) {
+            const wind = Number.isFinite(current.wind_speed_10m)
+                ? ` · رياح ${Math.round(current.wind_speed_10m)} كم/س` : '';
+            descEl.textContent = `${condition.text}${wind}`;
         }
+        if (iconEl) iconEl.textContent = condition.icon;
+        if (locEl) locEl.textContent = 'بنها، مصر';
     }
 
     document.addEventListener('DOMContentLoaded', init);
